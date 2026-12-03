@@ -9,6 +9,7 @@ export function MovementItem({ movement, onPress, first }: { movement: Movement;
   const meta = [movement.subcategory ?? movement.category ?? 'Sin categoría', paymentLabel(movement), fmtDate(movement.date)]
     .filter(Boolean)
     .join(' · ');
+  const tags = [movement.shared && 'compartido', reimbursementTag(movement)].filter(Boolean);
 
   return (
     <Pressable
@@ -28,10 +29,17 @@ export function MovementItem({ movement, onPress, first }: { movement: Movement;
           {income ? '+' : ''}
           {fmtMoney(movement.amount, movement.currency)}
         </Text>
-        {movement.shared && <Text style={s.shared}>compartido</Text>}
+        {tags.length > 0 && <Text style={s.shared}>{tags.join(' · ')}</Text>}
       </View>
     </Pressable>
   );
+}
+
+function reimbursementTag(movement: Movement) {
+  if (movement.kind === 'income') return movement.offset_data ? 'reintegro' : null;
+  const reimbursed = Number(movement.reimbursed_amount);
+  if (!(reimbursed > 0)) return null;
+  return reimbursed >= Number(movement.amount) ? 'reintegrado' : 'reintegrado parcial';
 }
 
 const useStyles = makeStyles((c) => ({
