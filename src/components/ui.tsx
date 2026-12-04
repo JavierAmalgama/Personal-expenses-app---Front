@@ -2,6 +2,27 @@ import type { ReactNode } from 'react';
 import { Pressable, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 import { fonts, makeStyles, radius, useColors } from '@/theme';
 
+export function Brand() {
+  const s = useStyles();
+  return (
+    <View style={s.brandRow}>
+      <View style={s.brandMark}>
+        <Text style={s.brandMarkText}>$</Text>
+      </View>
+      <Text style={s.brand}>Libreta</Text>
+    </View>
+  );
+}
+
+export function ErrorText({ children }: { children: ReactNode }) {
+  const s = useStyles();
+  return (
+    <Text style={s.errorText} accessibilityLiveRegion="polite">
+      {children}
+    </Text>
+  );
+}
+
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   const s = useStyles();
   return <View style={[s.card, style]}>{children}</View>;
@@ -106,6 +127,18 @@ export function Field({ label, style, ...props }: TextInputProps & { label: stri
 }
 
 const useStyles = makeStyles((c) => ({
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brandMark: { width: 28, height: 28, borderRadius: 8, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },
+  brandMarkText: { color: c.accentInk, fontFamily: fonts.displayBold, fontSize: 15 },
+  brand: { fontFamily: fonts.displayBold, fontSize: 20, color: c.ink, letterSpacing: -0.4 },
+  errorText: {
+    fontFamily: fonts.body,
+    fontSize: 13.5,
+    color: c.danger,
+    backgroundColor: c.dangerSoft,
+    borderRadius: radius.sm,
+    padding: 10,
+  },
   card: {
     backgroundColor: c.surface,
     borderColor: c.line,

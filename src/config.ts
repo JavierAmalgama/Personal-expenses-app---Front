@@ -5,6 +5,3 @@ import { Platform } from 'react-native';
 const defaultApiUrl = Platform.OS === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
 
 export const API_URL = process.env.EXPO_PUBLIC_API_URL || defaultApiUrl;
-
-// Until the API has a login endpoint, authenticated calls use the token created by `db:seed`.
-export const API_TOKEN = process.env.EXPO_PUBLIC_API_TOKEN || null;

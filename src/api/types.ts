@@ -50,3 +50,13 @@ export type Category = {
   kind: Kind;
   parent_id: number | null;
 };
+
+export type User = { id: number; name: string; email: string };
+
+export type Session = {
+  access_token: string;
+  access_token_expires_at: string;
+  refresh_token: string;
+  refresh_token_expires_at: string;
+  user: User;
+};

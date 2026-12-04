@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { logout } from '@/api/auth';
 import { checkHealth } from '@/api/client';
 import { listMovements } from '@/api/movements';
 import type { Kind, Movement } from '@/api/types';
@@ -9,7 +10,8 @@ import { HBar } from '@/components/HBar';
 import { Kpi } from '@/components/Kpi';
 import { MovementItem } from '@/components/MovementItem';
 import { StatusView } from '@/components/StatusView';
-import { Button, Card, CardHeader, Chip, Segmented } from '@/components/ui';
+import { useToast } from '@/components/Toast';
+import { Brand, Button, Card, CardHeader, Chip, Segmented } from '@/components/ui';
 import { useFetch } from '@/hooks/useFetch';
 import { fonts, makeStyles } from '@/theme';
 import { addMonths, currentMonth, fmtMoney, monthLabel, totalsByCurrency } from '@/utils/format';
@@ -43,6 +45,9 @@ export default function HomeScreen() {
     }, [reload]),
   );
 
+  const toast = useToast();
+  const signOut = () => logout().catch((e) => toast(e instanceof Error ? e.message : 'No se pudo cerrar sesión'));
+
   const changeMonth = (n: number) => {
     setMonth((m) => addMonths(m, n));
     setCategory(null);
@@ -62,15 +67,13 @@ export default function HomeScreen() {
       <View style={[s.top, { paddingTop: insets.top + 12 }]}>
         <View style={s.topIn}>
           <View style={s.brandRow}>
-            <View style={s.brandMark}>
-              <Text style={s.brandMarkText}>$</Text>
-            </View>
-            <Text style={s.brand}>Libreta</Text>
+            <Brand />
             <View style={s.status}>
               <View style={[s.dot, health.data ? s.dotOk : health.error ? s.dotError : null]} />
               {!narrow && <Text style={s.statusText}>{health.data ? 'Conectado' : health.error ? 'Sin conexión' : 'Conectando…'}</Text>}
             </View>
             <Button label="+ Agregar" small onPress={() => openMovement()} />
+            <Button label="Salir" variant="ghost" small onPress={signOut} />
           </View>
 
           <View style={s.monthNav}>
@@ -286,9 +289,6 @@ const useStyles = makeStyles((c) => ({
   top: { backgroundColor: c.bg, borderBottomWidth: 1, borderBottomColor: c.line },
   topIn: { width: '100%', maxWidth: 1120, alignSelf: 'center', paddingHorizontal: 16, gap: 12 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  brandMark: { width: 28, height: 28, borderRadius: 8, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },
-  brandMarkText: { color: c.accentInk, fontFamily: fonts.displayBold, fontSize: 15 },
-  brand: { fontFamily: fonts.displayBold, fontSize: 20, color: c.ink, letterSpacing: -0.4 },
   status: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 'auto', marginRight: 4 },
   statusText: { fontFamily: fonts.body, fontSize: 12, color: c.muted },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: c.muted },
