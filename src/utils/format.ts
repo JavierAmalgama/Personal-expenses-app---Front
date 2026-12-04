@@ -75,3 +75,11 @@ export function totalsByCurrency(movements: Movement[]) {
   }
   return totals;
 }
+
+// "1.234,56" → 1234.56 · "8500" → 8500 · "12.99" → 12.99
+export function parseAmount(text: string) {
+  const t = text.trim().replace(/\s|\$/g, '');
+  if (t.includes(',')) return Number(t.replace(/\./g, '').replace(',', '.'));
+  if (/^\d{1,3}(\.\d{3})+$/.test(t)) return Number(t.replace(/\./g, ''));
+  return Number(t);
+}

@@ -10,7 +10,8 @@ import { useToast } from '@/components/Toast';
 import { Button, Chip, Field, Segmented } from '@/components/ui';
 import { useFetch } from '@/hooks/useFetch';
 import { fonts, makeStyles } from '@/theme';
-import { CREDIT_CARDS, PAYMENT_METHODS, todayISO } from '@/utils/format';
+import { ReimbursementPanel } from '@/components/ReimbursementPanel';
+import { CREDIT_CARDS, PAYMENT_METHODS, parseAmount, todayISO } from '@/utils/format';
 
 type Form = {
   kind: Kind;
@@ -54,14 +55,6 @@ const fromMovement = (m: Movement): Form => ({
   shared: m.shared,
 });
 
-// "1.234,56" → 1234.56 · "8500" → 8500 · "12.99" → 12.99
-function parseAmount(text: string) {
-  const t = text.trim().replace(/\s|\$/g, '');
-  if (t.includes(',')) return Number(t.replace(/\./g, '').replace(',', '.'));
-  if (/^\d{1,3}(\.\d{3})+$/.test(t)) return Number(t.replace(/\./g, ''));
-  return Number(t);
-}
-
 export default function MovementScreen() {
   const s = useStyles();
   const insets = useSafeAreaInsets();
@@ -73,6 +66,7 @@ export default function MovementScreen() {
   const categories = useFetch(fetchCategories);
 
   const [form, setForm] = useState<Form | null>(id ? null : emptyForm());
+  const [movement, setMovement] = useState<Movement | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -81,13 +75,20 @@ export default function MovementScreen() {
   useEffect(() => {
     if (!id) return;
     getMovement(id)
-      .then((m) => setForm(fromMovement(m)))
+      .then((m) => {
+        setMovement(m);
+        setForm(fromMovement(m));
+      })
       .catch((e: Error) => setLoadError(e.message));
   }, [id]);
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   if (!form) return <StatusView loading={!loadError} error={loadError} onRetry={close} />;
+
+  const hasReimbursements = movement?.kind === 'expense' && Number(movement.reimbursed_amount) > 0;
+  // The API rejects changing the kind of a reimbursement or of a reimbursed expense.
+  const kindLocked = hasReimbursements || !!movement?.offset_data;
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm({ ...form, [key]: value });
 
@@ -135,7 +136,7 @@ export default function MovementScreen() {
     setSaving(true);
     try {
       await deleteMovement(id);
-      toast('Movimiento borrado');
+      toast(hasReimbursements ? 'Gasto y reintegros borrados' : 'Movimiento borrado');
       close();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo borrar');
@@ -148,14 +149,16 @@ export default function MovementScreen() {
       <View style={s.modal}>
         <View style={s.head}>
           <Text style={s.title}>{id ? 'Editar movimiento' : 'Nuevo movimiento'}</Text>
-          <Segmented
-            value={form.kind}
-            onChange={(kind) => setForm({ ...form, kind, categoryId: null })}
-            options={[
-              { value: 'expense', label: 'Gasto' },
-              { value: 'income', label: 'Ingreso' },
-            ]}
-          />
+          {!kindLocked && (
+            <Segmented
+              value={form.kind}
+              onChange={(kind) => setForm({ ...form, kind, categoryId: null })}
+              options={[
+                { value: 'expense', label: 'Gasto' },
+                { value: 'income', label: 'Ingreso' },
+              ]}
+            />
+          )}
         </View>
 
         <View style={s.row}>
@@ -276,7 +279,13 @@ export default function MovementScreen() {
           <Text style={s.checkText}>Compartido</Text>
         </Pressable>
 
+        {movement && <ReimbursementPanel movement={movement} onChange={setMovement} />}
+
         {error && <Text style={s.error}>{error}</Text>}
+
+        {confirmDelete && hasReimbursements && (
+          <Text style={s.warn}>Este gasto tiene reintegros: se van a borrar también.</Text>
+        )}
 
         <View style={s.actions}>
           {id ? (
@@ -337,6 +346,14 @@ const useStyles = makeStyles((c) => ({
   boxOn: { backgroundColor: c.accent, borderColor: c.accent },
   tick: { color: c.accentInk, fontSize: 12, lineHeight: 14 },
   checkText: { fontFamily: fonts.body, fontSize: 14, color: c.ink2 },
+  warn: {
+    fontFamily: fonts.body,
+    fontSize: 13.5,
+    color: c.warn,
+    backgroundColor: c.warnSoft,
+    borderRadius: 9,
+    padding: 10,
+  },
   error: {
     fontFamily: fonts.body,
     fontSize: 13.5,
