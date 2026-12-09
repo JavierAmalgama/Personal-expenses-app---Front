@@ -49,9 +49,10 @@ type ButtonProps = {
   variant?: 'primary' | 'ghost' | 'danger' | 'link' | 'linkDanger';
   small?: boolean;
   disabled?: boolean;
+  icon?: ReactNode;
 };
 
-export function Button({ label, onPress, variant = 'primary', small, disabled }: ButtonProps) {
+export function Button({ label, onPress, variant = 'primary', small, disabled, icon }: ButtonProps) {
   const s = useStyles();
   return (
     <Pressable
@@ -66,6 +67,7 @@ export function Button({ label, onPress, variant = 'primary', small, disabled }:
         (pressed || disabled) && { opacity: 0.75 },
       ]}
     >
+      {icon}
       <Text style={[s.btnText, small && s.btnTextSmall, s[`${variant}Text`]]}>{label}</Text>
     </Pressable>
   );
@@ -167,6 +169,8 @@ const useStyles = makeStyles((c) => ({
     height: 48,
     borderRadius: radius.r,
     paddingHorizontal: 20,
+    flexDirection: 'row',
+    gap: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
